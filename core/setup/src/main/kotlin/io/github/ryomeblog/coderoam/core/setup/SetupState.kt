@@ -51,6 +51,7 @@ enum class Tool(val label: String, val required: Boolean) {
     TMUX("tmux", true),
     NODE("Node.js", false),
     CLAUDE("Claude Code", false),
+    GH("GitHub CLI", false),
 }
 
 data class ToolResult(val installed: Boolean, val version: String?)
@@ -66,7 +67,7 @@ data class SetupObservation(
     val commandCopied: Boolean = false,
 )
 
-enum class ItemId { TERMINAL, SSH_SERVER, HOST_KEY, AUTH, TOOL_BASH, TOOL_GIT, TOOL_TMUX, TOOL_NODE, TOOL_CLAUDE }
+enum class ItemId { TERMINAL, SSH_SERVER, HOST_KEY, AUTH, TOOL_BASH, TOOL_GIT, TOOL_TMUX, TOOL_NODE, TOOL_CLAUDE, TOOL_GH }
 
 data class CheckItem(val id: ItemId, val label: String, val state: CheckState?, val detail: String)
 

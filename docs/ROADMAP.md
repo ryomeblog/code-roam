@@ -110,3 +110,12 @@ P1-1〜P5-2 の内容・完了条件は docs/IMPLEMENTATION-PLAN.md §7。P0 は
 - 変更: 依頼者決定（並行着手、Pixel実機、テスト環境、gh認証、GitHub Releases、MIT、アプリID、日本語、完成定義）の記録、調査結果の反映、IMPLEMENTATION-PLAN / DEV-ENVIRONMENT / RELEASE / QA-CHECKLIST 作成、パッケージ名変更、setup.sh の systemd 対応、Docker test sshd、LICENSE
 - テスト: `./gradlew :core:setup:test` 27件合格、`:p0probe:assembleDebug` 成功、`bash -n` OK。Docker・エミュレータは**ディスク不足で未実行**
 - 依頼者の残作業: ディスク空き確保、署名鍵作成と Secrets 登録（P5 までに）、実機 P0
+
+### P1 実装（2026-11-28 / Claude Code、ブランチ feature/p1-foundation）
+- 判定: **P1-1〜P1-5 実装済み・JVMテスト合格／UIテスト・エミュレータ・実機は未実施**
+- 実装:
+  - `core/ssh`：SshConnector（ペアリング・固定指紋・バナーでのユーザー名取得）、SshSession（PosixQuote exec・stdin・ストリーミング exec・PTY シェル・SFTP・ループバック限定ローカル転送）、ConnectionManager（監視・指数バックオフ再接続、認証拒否/鍵不一致は再試行しない）、ToolProbe（gh を任意ツールに追加）
+  - `core/storage`：KeystoreCipher（AES-256-GCM）、EncryptedJsonSerializer、ClientKeyStore（接続先別 Ed25519・秘密鍵暗号化）、AppStore（profiles/projects/settings/drafts）
+  - `app`：AppContainer（手動DI）、SetupCoordinator（自動判定＋ポーリング）、S01 自動判定画面、S02 プロジェクト（既存ディレクトリ登録・登録解除）、S11 設定（接続先編集・方式変更・ペアリングリセット・表示・下書き削除・環境診断・ライセンス）、ルーター（READY で自動遷移、Failed で復旧画面）、接続状態チップ、下部ナビの操作ガード、終了確認、前面サービス（specialUse）、通知権限要求、R8 設定
+- テスト: `./gradlew :core:setup:test :core:ssh:test :core:storage:testDebugUnitTest` → 44件合格（core/ssh 14件は MINA SSHD に実接続）／`:app:assembleDebug` 成功
+- 残課題: Compose UI テスト（エミュレータ要）、Docker test sshd での setup.sh 実行確認（要ディスク空き）、core/setup の判定文言を strings.xml へ移す、S03（clone）以降は P2〜P4

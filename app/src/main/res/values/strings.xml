@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Code Roam</string>
+    <string name="notif_channel_connection">接続</string>
+    <string name="notif_connected">開発環境に接続中</string>
+
+    <!-- 接続状態 -->
+    <string name="conn_connected">接続中</string>
+    <string name="conn_connecting">接続しています</string>
+    <string name="conn_reconnecting">再接続中（%1$d回目）</string>
+    <string name="conn_disconnected">未接続</string>
+    <string name="conn_failed">接続停止</string>
+    <string name="conn_reconnect">再接続</string>
+    <string name="settings">設定</string>
+    <string name="close">閉じる</string>
+    <string name="cancel">キャンセル</string>
+    <string name="ok">OK</string>
+    <string name="save">保存</string>
+    <string name="delete">削除</string>
+    <string name="copied">%1$s をコピーしました</string>
+
+    <!-- 下部ナビ -->
+    <string name="nav_project">Project</string>
+    <string name="nav_files">Files</string>
+    <string name="nav_terminal">Terminal</string>
+    <string name="nav_git">Git</string>
+    <string name="nav_preview">Preview</string>
+
+    <!-- S01 -->
+    <string name="setup_checking">確認しています</string>
+    <string name="setup_enable_linux">Linux開発環境を有効にしてください</string>
+    <string name="setup_run_command">ターミナルで準備コマンドを実行してください</string>
+    <string name="setup_external">外部SSHで開発できます</string>
+    <string name="setup_check_external">外部サーバーの準備が必要です</string>
+    <string name="setup_stop_hostkey">接続を停止しました</string>
+    <string name="setup_install_tools">必要なツールが不足しています</string>
+    <string name="setup_ready">開発を始められます</string>
+    <string name="setup_enable_linux_help">設定 → 端末情報 → ビルド番号を7回タップ → 開発者向けオプション → Linux開発環境 をオン。終わったらこの画面に戻ると自動で確認します。</string>
+    <string name="setup_open_settings">設定を開く</string>
+    <string name="setup_copy_command">準備コマンドをコピー</string>
+    <string name="setup_copy_and_open">コピーしてターミナルを開く</string>
+    <string name="setup_manual_terminal_hint">ターミナルを手動で開ける場合は、そのまま準備コマンドを実行しても構いません。</string>
+    <string name="setup_run_command_help">ターミナルに貼り付けて実行 → sudo を承認 → 転送の許可を求められたら許可。ターミナルから何かをコピーして戻る必要はありません。</string>
+    <string name="setup_go_external">外部SSHを設定する</string>
+    <string name="setup_edit_target">接続先を編集</string>
+    <string name="setup_copy_external">外部用コマンドをコピー</string>
+    <string name="setup_external_help">サーバーにログインして貼り付け・実行してください（sudo不要）。</string>
+    <string name="setup_hostkey_help">意図した再構築でない場合は接続しないでください。VMを作り直した場合のみ、設定でペアリングをリセットして準備コマンドを再実行します。</string>
+    <string name="setup_results">判定結果</string>
+    <string name="setup_auto_hint">この画面にいる間と、他のアプリから戻ったときに自動で確認します。</string>
+    <string name="setup_optional_tools">任意ツールの導入</string>
+    <string name="setup_claude_help">Claude Code：公式手順 https://code.claude.com/docs/en/setup に従って導入し、ターミナルで claude を起動してログインします。</string>
+    <string name="setup_gh_help">GitHub（非公開リポジトリ・push）：sudo apt install gh の後、gh auth login。</string>
+    <string name="setup_node_help">Node.js：sudo apt install nodejs npm（プロジェクトが求める版が別なら公式手順で導入）。</string>
+
+    <!-- S02 -->
+    <string name="projects_title">プロジェクト</string>
+    <string name="projects_empty">プロジェクトがありません。clone するか既存のディレクトリを登録してください。</string>
+    <string name="projects_clone">clone</string>
+    <string name="projects_add_existing">既存のディレクトリ</string>
+    <string name="projects_path">パス（ホームからの相対、または / から）</string>
+    <string name="projects_not_found">ディレクトリが見つかりません</string>
+    <string name="projects_remove_title">登録を解除しますか？</string>
+    <string name="projects_remove_body">%1$s の登録を解除します。接続先のファイルは削除しません。</string>
+    <string name="projects_remove">登録解除</string>
+    <string name="projects_need_project">先にプロジェクトを選んでください</string>
+    <string name="projects_need_connection">接続されていません</string>
+
+    <!-- S11 -->
+    <string name="settings_connection">接続先</string>
+    <string name="settings_local">この端末</string>
+    <string name="settings_external">外部SSH</string>
+    <string name="settings_host">ホスト</string>
+    <string name="settings_port">ポート</string>
+    <string name="settings_user_auto">ユーザー（空欄=自動）</string>
+    <string name="settings_user">ユーザー</string>
+    <string name="settings_hostkey">ホスト鍵: %1$s</string>
+    <string name="settings_hostkey_none">未固定（ペアリング待ち）</string>
+    <string name="settings_pubkey">公開鍵: %1$s</string>
+    <string name="settings_reset_pairing">ペアリングをリセット</string>
+    <string name="settings_display">表示・入力</string>
+    <string name="settings_font_scale">文字サイズ %1$d%%</string>
+    <string name="settings_close_ime">送信後にキーボードを閉じる</string>
+    <string name="settings_data">データ</string>
+    <string name="settings_clear_drafts">下書きをすべて削除</string>
+    <string name="settings_diagnostics">環境診断</string>
+    <string name="settings_copy_log">診断ログをコピー</string>
+    <string name="settings_about">このアプリについて</string>
+    <string name="settings_version">バージョン %1$s</string>
+    <string name="settings_licenses">オープンソースライセンス</string>
+    <string name="licenses_text">Code Roam — MIT License\n\nSSHJ — Apache License 2.0\nBouncy Castle — MIT License\nSLF4J — MIT License\nAndroidX / Jetpack Compose — Apache License 2.0\nKotlin / kotlinx — Apache License 2.0\nxterm.js — MIT License\nCodeMirror — MIT License</string>
+    <string name="exit_title">Code Roam を終了しますか？</string>
+    <string name="exit_body">接続中のセッションは接続先の tmux に残ります。</string>
+    <string name="exit">終了</string>
+    <string name="not_yet">この画面は実装中です</string>
+</resources>

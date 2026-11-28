@@ -107,3 +107,11 @@ ADR-13（採用、旧表記ADR-12を振り直し）：状態判定方式。固�
 - OpenSSH `auth2.c`：バナーは最初の userauth 要求で、ユーザーの有効性に関係なく送られる。接続途中のユーザー名変更は切断される → ADR-25 の方式（最初の試行でバナー取得、必要なら再接続）は成立。
 - Claude Code は Debian 10+、ARM64、RAM 4GB 以上が要件。
 出典：https://gist.github.com/aschober/eeb316027c5037fc3af5fb0327ab44fd ／ https://blog.bana.io/android-16-android-linux-terminal-customisations/ ／ https://blog.lizhao.net/2025/02/development-with-linux-terminal-on.html ／ https://github.com/openssh/openssh-portable/blob/master/auth2.c ／ https://code.claude.com/docs/en/setup
+
+## P1 実装での判断（2026-11-28）
+
+| ID | 状態 | 背景・比較した案 | 判断と理由 | 影響・再検討条件 |
+|---|---|---|---|---|
+| ADR-34 | 採用案 | ディスク不足で Docker・エミュレータが使えない。SSH 層の結合テスト手段 | テスト専用依存に Apache MINA SSHD 2.20.1（Apache-2.0）を追加し、JVM 内 SSH サーバーで接続・ペアリング・バナー・SFTP・exec・転送・再接続を実接続テスト。製品 APK には含まれない | Docker の test sshd（実際の setup.sh・OpenSSH）での確認は空き容量確保後に追加。MINA は OpenSSH と細部が異なる |
+| ADR-35 | 採用案 | 判定一覧で READY のときの遷移 | 「プロジェクトへ進む」ボタンは置かず、ルーターが自動でメイン画面へ切り替える（ボタン選択なし v0.7）。判定一覧は 設定→環境診断 で常に確認できる | — |
+| ADR-36 | 採用案 | 保存データの形式 | プロファイル・プロジェクト・設定・下書きを DataStore の JSON ファイル単位で Keystore AES-GCM 暗号化（EncryptedJsonSerializer） | — |
