@@ -1,0 +1,12 @@
+# 使い方は docs/DEV-ENVIRONMENT.md を参照。
+services:
+  sshd:
+    build: ./sshd
+    # Mac のループバックにだけ公開（LANへ公開しない）。エミュレータからは 10.0.2.2:2222。
+    ports:
+      - "127.0.0.1:2222:2222"
+    volumes:
+      - ../scripts/coderoam-setup.sh:/opt/coderoam/coderoam-setup.sh:ro
+    environment:
+      CODEROAM_PUBKEY: ${CODEROAM_PUBKEY:?set CODEROAM_PUBKEY}
+      CODEROAM_PAIR_TOKEN: ${CODEROAM_PAIR_TOKEN:?set CODEROAM_PAIR_TOKEN}

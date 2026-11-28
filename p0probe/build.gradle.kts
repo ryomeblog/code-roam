@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "dev.coderoam.p0probe"
+    namespace = "io.github.ryomeblog.coderoam.p0probe"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "dev.coderoam.p0probe"
+        applicationId = "io.github.ryomeblog.coderoam.p0probe"
         // 標準ターミナルは Android 15 以降。外部SSH検証のため下限は広めにとる。
         minSdk = 29
         targetSdk = 35

@@ -99,10 +99,43 @@ require_key_and_token() {
   [[ "$TOKEN" =~ ^[A-Za-z0-9_-]{43}$ ]] || die "--pair-token の形式が不正です"
 }
 
+UNIT=/etc/systemd/system/coderoam-sshd.service
+
+# systemd が動いていれば（標準ターミナルVMは systemd あり）専用ユニットで常駐させ、VM起動時に自動起動する。
+# コンテナ等 systemd が無い環境では直接起動する。
+has_systemd() { [ -d /run/systemd/system ] && command -v systemctl >/dev/null; }
+
 start_sshd() {
   local sshd; sshd="$(command -v sshd || echo /usr/sbin/sshd)"
   sudo mkdir -p /run/sshd
   sudo "$sshd" -t -f "$CONF" || die "sshd -t failed（設定検査エラー）"
+  if has_systemd; then
+    local tmpu; tmpu="$(mktemp)"
+    cat > "$tmpu" <<EOF
+# Managed by Code Roam setup. Separate from Debian's ssh.service, which is left untouched.
+[Unit]
+Description=Code Roam dedicated sshd
+After=network.target
+
+[Service]
+ExecStartPre=/usr/bin/mkdir -p /run/sshd
+ExecStartPre=${sshd} -t -f ${CONF}
+ExecStart=${sshd} -D -f ${CONF}
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+EOF
+    sudo install -m 644 -o root -g root "$tmpu" "$UNIT"
+    rm -f "$tmpu"
+    sudo systemctl daemon-reload
+    sudo systemctl enable coderoam-sshd.service >/dev/null 2>&1 || true
+    sudo systemctl restart coderoam-sshd.service || die "coderoam-sshd の起動に失敗しました（ポート競合の可能性: $PORT）"
+    sleep 1
+    systemctl is-active --quiet coderoam-sshd.service || die "coderoam-sshd が起動直後に終了しました"
+    info "coderoam sshd (systemd, auto-start) listening on $LISTEN:$PORT"
+    return
+  fi
   if pid_running; then
     sudo kill "$(sudo cat "$PIDFILE")" || true
     sleep 1
@@ -122,11 +155,16 @@ done_message() {
 
 case "$MODE" in
   status)
+    if has_systemd && [ -f "$UNIT" ]; then systemctl is-active coderoam-sshd.service || true; fi
     if pid_running; then info "running (pid $(sudo cat "$PIDFILE"))"; else echo "[--] not running"; fi
     [ -f "$CONF" ] && grep -E '^(Port|ListenAddress)' "$CONF"
     [ -f "$PROOF" ] && info "pairing proof present"
     exit 0 ;;
   uninstall)
+    if has_systemd && [ -f "$UNIT" ]; then
+      sudo systemctl disable --now coderoam-sshd.service >/dev/null 2>&1 || true
+      sudo rm -f "$UNIT" && sudo systemctl daemon-reload
+    fi
     if pid_running; then sudo kill "$(sudo cat "$PIDFILE")" || true; fi
     sudo rm -f "$CONF" "$BANNER" "$PIDFILE" 2>/dev/null || true
     if [ -f "$HOME/.ssh/authorized_keys" ]; then

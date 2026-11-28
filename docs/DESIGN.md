@@ -1,5 +1,5 @@
 # Code Roam — システム設計書
-版: 0.7 / 実機検証前
+版: 0.8 / 実機検証前
 
 
 ## 開発背景と引き継ぎ上の位置付け
@@ -159,3 +159,12 @@ SetupCoordinator は接続プロファイル、SSH検査、TerminalCapabilityPro
 受入条件 AC-SET-07：通常フローで利用者が入力・選択・ターミナルからのコピーを一切しない（準備コマンドの貼り付け実行・sudo承認・転送許可・OS設定は残る）。設定やターミナルから戻ると自動で次の表示に切り替わる。ホスト鍵は証明照合なしに固定されない。
 
 設計（v0.7）：`core/setup` の `SetupJudge` が観測（端末検出・SSH結果・ツール結果・コピー記録）から判定一覧・次の1手・ポーリング可否を返す純粋関数。Activity は `repeatOnLifecycle(RESUMED)` で判定ループを回し、Mutex で重複実行を抑止。`Pairing` が証明計算・照合、`SetupBanner` がバナー解析。SSHJ の HostKeyVerifier は固定指紋がある場合は完全一致のみ許可、未固定時は観測指紋を記録して証明照合まで信頼しない。ペアリング成立時に使用済みトークンを新しいものへ置き換える。
+
+
+## v0.8 実装準備完了（現行。旧記述と矛盾する場合はこちらを優先）
+- 実装は docs/IMPLEMENTATION-PLAN.md のタスク P1-1〜P5-2 の順に進める。P0（実機検証）は並行し、結果は後から反映する（ADR-26）。
+- 完成＝SPECIFICATION §7 MVP 全項目＋AC-SET-05/07、GitHub Releases に署名済み APK（ADR-29）。実機でしか確認できない項目は docs/QA-CHECKLIST.md に沿って依頼者へ依頼し、未検証と明記する。
+- アプリID `io.github.ryomeblog.coderoam`、UI は日本語のみ（strings.xml）、ライセンス MIT、Git 認証は VM 内 `gh auth login`。
+- 技術方針の変更：Hilt/Room → 手動DI＋DataStore（ADR-30）、プレビューは SSH ローカル転送に統一（ADR-31）、sshd は systemd ユニットで自動起動（ADR-32）、接続中は前面サービス（ADR-33）。
+- 開発・テスト環境は docs/DEV-ENVIRONMENT.md（エミュレータ Pixel_10_API_36、Docker の test sshd）。ディスク空き 10GB 以上が前提。
+詳細設計は docs/IMPLEMENTATION-PLAN.md（モジュール、画面別仕様、保存・Git・テスト・リリース）を正とする。

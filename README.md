@@ -2,7 +2,7 @@
 
 Android端末だけで clone → Claude Code による実装 → ファイル・Git差分確認 → localhostプレビュー → commit/push まで行うための、縦持ち・日本語フリック入力優先の Android IDE。
 
-**現在地: Phase 0（実機での技術成立確認）準備段階。** 製品UIは未実装で、実機での動作確認はまだありません。
+**現在地: 実装着手可（v0.8）。** 製品UIは未実装、実機検証（P0）は並行中。ライセンス: MIT。
 
 ## 資料
 作業は [AGENTS.md](AGENTS.md) から読み始める。
@@ -14,7 +14,11 @@ Android端末だけで clone → Claude Code による実装 → ファイル・
 | [docs/DESIGN.md](docs/DESIGN.md) | 構成・通信・セキュリティ |
 | [docs/SETUP.md](docs/SETUP.md) | 初回セットアップの実装契約 |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | 作業順序・検証記録 |
+| [docs/IMPLEMENTATION-PLAN.md](docs/IMPLEMENTATION-PLAN.md) | 実装計画（タスク・画面別仕様・テスト） |
 | [docs/P0-VERIFICATION.md](docs/P0-VERIFICATION.md) | Phase 0 実機検証の手順 |
+| [docs/QA-CHECKLIST.md](docs/QA-CHECKLIST.md) | 受入条件と検証手段 |
+| [docs/DEV-ENVIRONMENT.md](docs/DEV-ENVIRONMENT.md) | Mac の開発・テスト環境 |
+| [docs/RELEASE.md](docs/RELEASE.md) | 署名鍵・リリース手順 |
 | [docs/wireframes.html](docs/wireframes.html) | 操作モック（実装ではない） |
 | [history.md](history.md) | 引き継ぎパッケージの版履歴 |
 
@@ -23,6 +27,7 @@ Android端末だけで clone → Claude Code による実装 → ファイル・
 core/setup/   純Kotlin: 自動判定(SetupJudge)、ペアリング証明、公開鍵/指紋、準備コマンド生成（JUnit）
 p0probe/      Phase 0 実機検証用の最小Androidアプリ（製品UIではない）
 scripts/      VM側準備スクリプト coderoam-setup.sh（APKにアセットとして同梱）
+testenv/      テスト用SSHサーバー（Docker, Debian bookworm, user droid）
 docs/         設計資料
 ```
 本格UI（`app/`、`core/ssh` など DESIGN.md §10 の残り）は P0 合格後に追加する。

@@ -101,3 +101,12 @@ Phase 0追加検証：開発者設定無効/有効、Linux未初期化/起動済
 - 変更内容: 自動判定セットアップ（SetupJudge・判定一覧・次の1手・表示中ポーリング）、ペアリング方式（結果行の手動貼付を廃止）、バナーによるユーザー名取得、外部SSH（詳細設定・外部用コマンド）、表示名 Code Roam、資料の不整合6件の解消（DECISIONS参照）
 - テスト: `./gradlew :core:setup:test` → 27件合格（証明値はシェルの sha256sum と一致を確認）／`./gradlew :p0probe:assembleDebug` 成功／`bash -n scripts/coderoam-setup.sh` OK
 - 残課題: 実機P0一式、ADR-25（バナー）、待受アドレス、wireframes.html のセットアップ画面は v0.6 のまま（v0.7 未反映）
+
+## v0.8 タスク表（現行。上の P1〜P5 は以下に詳細化）
+P1-1〜P5-2 の内容・完了条件は docs/IMPLEMENTATION-PLAN.md §7。P0 は並行（ADR-26）。
+
+### v0.8 実装準備（2026-11-28 / Claude Code）
+- 判定: **実装着手可**（前提：Mac のディスク空き 10GB 以上。現状 1.7GB でエミュレータ起動不可）
+- 変更: 依頼者決定（並行着手、Pixel実機、テスト環境、gh認証、GitHub Releases、MIT、アプリID、日本語、完成定義）の記録、調査結果の反映、IMPLEMENTATION-PLAN / DEV-ENVIRONMENT / RELEASE / QA-CHECKLIST 作成、パッケージ名変更、setup.sh の systemd 対応、Docker test sshd、LICENSE
+- テスト: `./gradlew :core:setup:test` 27件合格、`:p0probe:assembleDebug` 成功、`bash -n` OK。Docker・エミュレータは**ディスク不足で未実行**
+- 依頼者の残作業: ディスク空き確保、署名鍵作成と Secrets 登録（P5 までに）、実機 P0

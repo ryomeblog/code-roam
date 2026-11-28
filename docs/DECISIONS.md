@@ -1,5 +1,5 @@
 # Code Roam — 設計判断履歴
-版 0.7 / 検討経緯の再構成（発言の逐語録ではない）
+版 0.8 / 検討経緯の再構成（発言の逐語録ではない）
 
 状態: 要求＝依頼者の明示事項、採用案＝会話から導いた設計方針、仮説＝実機確認が必要。
 
@@ -78,10 +78,32 @@ ADR-13（採用、旧表記ADR-12を振り直し）：状態判定方式。固�
 
 | ID | 状態 | 背景・比較した案 | 判断と理由 | 影響・再検討条件 |
 |---|---|---|---|---|
-| ADR-19 | 要求 | 名称表記 | 表示名は「Code Roam」。空白を含められない識別子（CODEROAM1, dev.coderoam, coderoam）は維持 | 識別子を変える場合は既存セットアップとの互換を検討 |
+| ADR-19 | 要求 | 名称表記 | 表示名は「Code Roam」。空白を含められない識別子（CODEROAM1, coderoam）は維持。アプリIDは io.github.ryomeblog.coderoam（ADR-27） | 識別子を変える場合は既存セットアップとの互換を検討 |
 | ADR-20 | 要求＋採用案 | 「ターミナルからコピーしたくない」。比較: (a)結果行の手動貼付（旧） (b)復帰時クリップボード自動検出（結局ターミナルでコピーが必要） (c)初回信頼TOFU（ホスト鍵検証の省略に当たり不可） (d)アプリ→VM一方向のトークンによるペアリング証明 | (d) を採用。トークンは準備コマンドにのみ含まれ、VMはホスト鍵指紋に束縛した証明を保存。なりすましサーバーはトークンを知らず、公開鍵認証の中継もできないため証明を作れない | トークンはクリップボード・bash履歴（VM内、利用者権限）に残る。VM利用者権限が侵害されていれば無意味だが、その場合は既に全データが露出している。sha256sum 依存（coreutils） |
 | ADR-21 | 要求 | v0.5 の UNKNOWN 時の手動迂回ボタン・初回の方式選択 | 自動判定＋次の1手＋判定一覧に置換。UNKNOWN 時も準備コマンドのコピーは表示し、SSH成功で自動的に先へ進む（手動申告ボタンなしで迂回可能） | Android の公開APIで判定できない項目は「断定しない」表示を維持 |
 | ADR-22 | 要求 | openssh-server 導入で標準 ssh.service（22番）が起動しうる | 触れない（既存設定に一切手を加えない方針を優先） | 22番は標準ターミナルの転送許可なしには端末外へ出ない想定（P0で確認）。リスクが判明したら再相談 |
 | ADR-23 | 要求 | 2GBの対象範囲 | アプリ本体のみ（目標100MB、2GB未満必須）。VM・CLI・プロジェクトは別計測で報告 | — |
 | ADR-24 | 要求 | 外部SSHの入口 | 端末非対応と判定したときのみ自動案内＋詳細設定からいつでも追加 | — |
-| ADR-25 | 仮説 | ユーザー名取得 | 専用sshdの Banner で `CODEROAM1|user|port` を通知し、SSHJ の `userAuth.banner` で取得。既定候補 droid | OpenSSH が無効ユーザーにもバナーを送るか、SSHJ で失敗後に取得できるかを P0-02 で確認。不可なら詳細設定で入力 |
+| ADR-25 | 採用案（OpenSSH ソースで確認済み、実機未確認） | ユーザー名取得 | 専用sshdの Banner で `CODEROAM1|user|port` を通知し、SSHJ の `userAuth.banner` で取得。既定候補 droid | OpenSSH が無効ユーザーにもバナーを送るか、SSHJ で失敗後に取得できるかを P0-02 で確認。不可なら詳細設定で入力 |
+
+## v0.8 実装準備での決定（2026-11-28）
+
+| ID | 状態 | 背景・比較した案 | 判断と理由 | 影響・再検討条件 |
+|---|---|---|---|---|
+| ADR-26 | 要求 | P0 成立前に P1 以降へ進むか | 並行して進める。エミュレータ＋Docker の test sshd で実装・自動テストし、実機結果は後から反映 | 実機で仮説が崩れたら該当箇所を手戻り。モックを実機合格と記録しない |
+| ADR-27 | 要求 | アプリID | `io.github.ryomeblog.coderoam`（p0probe は `.p0probe` 付き）。Kotlin パッケージも同じ | 公開後は変更不可 |
+| ADR-28 | 要求 | VM 内の GitHub 認証 | `gh auth login`（デバイスフロー）を案内。トークンは VM 内のみ、アプリは扱わない | gh 未導入は任意ツールとして案内 |
+| ADR-29 | 要求 | 配布・完成の定義・言語・ライセンス | GitHub Releases（Actions で署名）／SPECIFICATION §7 MVP 全項目／日本語のみ（strings.xml 外出し）／MIT | 署名鍵の作成と Secrets 登録は依頼者（RELEASE.md） |
+| ADR-30 | 採用案 | DESIGN の Hilt/Room | 手動DI＋DataStore(JSON)。KSP と AGP9/Kotlin2.4 の互換リスク、データ量が小さい、APK 縮小。core/sftp は core/ssh に統合 | データが増え検索要件が出たら Room を再検討 |
+| ADR-31 | 採用案 | プレビューの転送方式（ADR-11 の二択） | ローカル・外部とも SSH ローカル転送に統一。標準ターミナルの転送許可は 2222 だけで済み、開発サーバーは VM の 127.0.0.1 待受でよい | SSH 切断で閉じる。Chrome で見る間は前面サービスで接続維持 |
+| ADR-32 | 採用案 | sshd の VM 再起動後の起動 | systemd がある環境では専用ユニット `coderoam-sshd.service` を enable（Debian の ssh.service とは別）。無い環境は直接起動 | 調査で標準ターミナル VM に systemd があることを確認（コミュニティ報告）。実機で再確認 |
+| ADR-33 | 採用案 | 接続維持 | 接続中は前面サービス（`specialUse`）。`dataSync` は Android 15 で時間制限があるため不採用 | Google Play 配布に変える場合は specialUse の申告が必要 |
+
+### 調査結果（2026-11-28、コミュニティ情報。実機で再確認する）
+- 標準ターミナルのパッケージ名 `com.android.virtualization.terminal`、既定ユーザー `droid`（パスワード無し sudo）、Debian 12、systemd あり。
+- ゲストでポートを待ち受けると転送許可のプロンプトが出る（Android 16 以降）。設定の「Port control」で管理。**22番は転送できない**報告あり → ADR-22（標準 sshd 放置）の露出リスクは低い。
+- Android 側からは localhost でのみ到達。ゲスト側の 127.0.0.1 待受で届くかは未確認（ADR-17 は引き続き仮説）。
+- VM は高 I/O 時やメモリ 4GB 超で落ちる報告、既定ディスクは小さく設定でリサイズ可。Doze 対策は adb 経由のみ（一般アプリからは不可）。
+- OpenSSH `auth2.c`：バナーは最初の userauth 要求で、ユーザーの有効性に関係なく送られる。接続途中のユーザー名変更は切断される → ADR-25 の方式（最初の試行でバナー取得、必要なら再接続）は成立。
+- Claude Code は Debian 10+、ARM64、RAM 4GB 以上が要件。
+出典：https://gist.github.com/aschober/eeb316027c5037fc3af5fb0327ab44fd ／ https://blog.bana.io/android-16-android-linux-terminal-customisations/ ／ https://blog.lizhao.net/2025/02/development-with-linux-terminal-on.html ／ https://github.com/openssh/openssh-portable/blob/master/auth2.c ／ https://code.claude.com/docs/en/setup
