@@ -1,5 +1,5 @@
-# CodeRoam — システム設計書
-版: 0.2 / 実機検証前
+# Code Roam — システム設計書
+版: 0.7 / 実機検証前
 
 
 ## 開発背景と引き継ぎ上の位置付け
@@ -36,6 +36,7 @@ Debian内で `sudo apt update`、`sudo apt install git curl openssh-server tmux 
 |---|---|
 | app/ui | Compose画面、IMEインセット、ナビ、状態表現 |
 | core/ssh | 接続、認証、ホスト鍵、タイムアウト、接続監視 |
+| core/setup | 状態判定（SetupJudge）、ペアリング証明、準備コマンド生成、POSIX引用 |
 | core/sftp | list/stat/read/write/rename/delete、転送進捗 |
 | core/terminal | PTY、UTF-8ストリーム、resize、tmux attach、セッション状態 |
 | core/git | CLI実行、NUL区切り解析、履歴DAG、競合検知 |
@@ -78,20 +79,22 @@ release R8/shrinkResources、不要ABI・依存・画像を削減。WebViewエ�
 ## 10. リポジトリ構成
 ```
 coderoam/
-  app/                  # Compose + Navigation
-  core/ssh/              # SSHJ
-  core/files/
-  core/terminal/
-  core/git/
-  core/preview/
-  core/storage/
-  web/editor/            # TypeScript + CodeMirror
-  web/terminal/          # TypeScript + xterm.js
+  app/                   # Compose + Navigation（app/ui）  ※P0合格後に追加
+  core/setup/            # 純Kotlin: 状態判定・ペアリング・準備コマンド（実装済み）
+  core/ssh/              # SSHJ: 接続・認証・ホスト鍵・監視
+  core/sftp/             # SFTP: list/stat/read/write/rename/delete
+  core/terminal/         # PTY・tmux・セッション
+  core/git/              # Git CLI 実行と解析
+  core/preview/          # ポート転送・Preview
+  core/storage/          # Room・DataStore・鍵暗号化・下書き
+  web/editor/            # TypeScript + CodeMirror（assets/editor へ同梱）
+  web/terminal/          # TypeScript + xterm.js（assets/terminal へ同梱）
+  p0probe/               # Phase 0 実機検証用（製品に含めない）
   scripts/               # VM setup & diagnostics
   docs/
-  tests/
   .github/workflows/
 ```
+テストは各モジュールの src/test（JUnit）と app の src/androidTest（Compose UI）に置く。
 GradleでWebアセットのビルド成果物を同梱。依存は検証済みバージョン固定、CIでlint/unit/release build。秘密はCIにコミットしない。
 
 ## 11. ロードマップ
@@ -141,4 +144,18 @@ SetupCoordinator は接続プロファイル、SSH検査、TerminalCapabilityPro
 
 ## v0.6 正式名称の確定
 
-正式名称は CodeRoam。v0.5 の機能・設計・検証条件を変更せず継承する。
+正式名称は Code Roam。v0.5 の機能・設計・検証条件を変更せず継承する。
+
+
+## v0.7 自動判定セットアップ・ペアリング（現行仕様。旧記述と矛盾する場合はこちらを優先）
+依頼者決定（2026-11-28）：開発環境のセットアップは自動で判定し、判定結果によって表示内容を変える。利用者がボタンで方式や段階を選ぶ形にはしない。ターミナルからアプリへ何かをコピーさせない。
+- 起動時・アプリ復帰時・画面表示中（ポーリング。間隔3→最大10秒）に自動判定する。「再確認」「すでに有効として次へ」「この端末／外部SSHの初回選択」ボタンは廃止。表示中の操作は「設定を開く」「コピーしてターミナルを開く」など、OSや利用者にしかできない操作そのものに限る。
+- 画面は「次の1手」（1件）と「判定結果一覧」（標準ターミナル／SSHサーバー／ホスト鍵／鍵認証／Bash・Git・tmux／Node・Claude（任意））を常に表示する。SSH接続済みならAndroid設定判定は省略表示。
+- 接続方式は自動：標準ターミナルが使えれば端末内開発。非対応と判定した場合のみ外部SSHを自動案内。外部SSHはいつでも詳細設定から追加・編集できる（方式変更・詳細編集は v0.5 どおり維持）。
+- 結果行（CODEROAM1|user|port|SHA256:…）の手動貼り付けは廃止。代わりにペアリング方式：アプリが使い捨てトークンを準備コマンドに埋め込み、VMはホスト鍵指紋とトークンから証明（SHA-256）を ~/.coderoam/hostkey-proof に保存。アプリは公開鍵認証後に証明を照合できた場合のみ指紋を固定する。照合前は公開鍵署名と証明読み出し以外を送らない。不一致・固定指紋との不一致は停止し、自動再試行しない。
+- ユーザー名は専用sshdの認証前バナー（CODEROAM1|user|port）から自動取得（既定候補 droid、仮説）。外部SSHはホスト・ユーザーを詳細設定で入力し、外部用コマンド（sudo不要、鍵登録と全ホスト鍵の証明作成のみ）をサーバーで実行する。
+- 認証拒否・証明なしでは自動ループしない（次の復帰時に1回再判定）。到達不能（sshd未起動／転送未許可）は区別できないため両方を案内しポーリングを続ける。
+- 表示名は Code Roam。容量2GBの対象はアプリ本体のみ。openssh-server導入で起動しうる標準sshd（22番）には触れない。
+受入条件 AC-SET-07：通常フローで利用者が入力・選択・ターミナルからのコピーを一切しない（準備コマンドの貼り付け実行・sudo承認・転送許可・OS設定は残る）。設定やターミナルから戻ると自動で次の表示に切り替わる。ホスト鍵は証明照合なしに固定されない。
+
+設計（v0.7）：`core/setup` の `SetupJudge` が観測（端末検出・SSH結果・ツール結果・コピー記録）から判定一覧・次の1手・ポーリング可否を返す純粋関数。Activity は `repeatOnLifecycle(RESUMED)` で判定ループを回し、Mutex で重複実行を抑止。`Pairing` が証明計算・照合、`SetupBanner` がバナー解析。SSHJ の HostKeyVerifier は固定指紋がある場合は完全一致のみ許可、未固定時は観測指紋を記録して証明照合まで信頼しない。ペアリング成立時に使用済みトークンを新しいものへ置き換える。

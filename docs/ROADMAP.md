@@ -60,4 +60,44 @@ Phase 0追加検証：開発者設定無効/有効、Linux未初期化/起動済
 
 ## v0.6 正式名称の確定
 
-正式名称は CodeRoam。v0.5 の機能・設計・検証条件を変更せず継承する。
+正式名称は Code Roam。v0.5 の機能・設計・検証条件を変更せず継承する。
+
+
+## 作業記録
+
+### P0-準備（2026-11-28 / Claude Code）
+- 判定: **準備完了・実機未検証**（P0-01〜05 はすべて未実施）
+- 変更内容:
+  - Gradleプロジェクト雛形（Gradle 9.8.2 wrapper・SHA256固定、AGP 9.5.1、Kotlin 2.4.20、version catalog）
+  - `core/setup`（純Kotlin）: `CODEROAM1` 結果行の厳格パーサ、Ed25519公開鍵の OpenSSH 形式化、`ssh-keygen -lf` 互換 SHA256 指紋、準備コマンド生成、POSIX引用、READY/NEEDS_ACTION/UNKNOWN/UNSUPPORTED 判定
+  - `p0probe`: 実機検証用最小アプリ（v0.7で自動判定方式に改訂。下記参照）
+  - `scripts/coderoam-setup.sh`: 専用sshd設定（`/etc/ssh/sshd_config.coderoam`、専用PID、公開鍵のみ、root禁止、AllowUsers）、冪等、`--start/--status/--uninstall`
+  - `docs/P0-VERIFICATION.md`（依頼者向け実機手順）、README、CI（GitHub Actions）
+- テストコマンドと結果（macOS / JDK 17.0.21）:
+  - `./gradlew :core:setup:test` → 15件合格（指紋・公開鍵は ssh-keygen 生成ベクタと一致）
+  - `./gradlew :p0probe:assembleDebug` → 成功（debug APK 約38MB、未縮小）
+  - `bash -n scripts/coderoam-setup.sh` → 構文OK。**Debian上での実行は未確認**（コンテナ未起動）
+- 残課題:
+  - 実機でのP0-01〜05（手順は P0-VERIFICATION.md）
+  - 標準ターミナルのパッケージ名、ポート転送が到達する待受アドレス（`--listen` 既定 127.0.0.1 は仮説）
+  - VM再起動後の sshd 起動方法、Debianイメージに sudo/systemd/apt が使えるか
+  - SSHJ 0.41.2 + BouncyCastle 1.84 の Android 実機での Ed25519/鍵交換の互換性
+  - CI（`.github/workflows/ci.yml`）は未実行
+
+
+## v0.7 自動判定セットアップ・ペアリング（現行仕様。旧記述と矛盾する場合はこちらを優先）
+依頼者決定（2026-11-28）：開発環境のセットアップは自動で判定し、判定結果によって表示内容を変える。利用者がボタンで方式や段階を選ぶ形にはしない。ターミナルからアプリへ何かをコピーさせない。
+- 起動時・アプリ復帰時・画面表示中（ポーリング。間隔3→最大10秒）に自動判定する。「再確認」「すでに有効として次へ」「この端末／外部SSHの初回選択」ボタンは廃止。表示中の操作は「設定を開く」「コピーしてターミナルを開く」など、OSや利用者にしかできない操作そのものに限る。
+- 画面は「次の1手」（1件）と「判定結果一覧」（標準ターミナル／SSHサーバー／ホスト鍵／鍵認証／Bash・Git・tmux／Node・Claude（任意））を常に表示する。SSH接続済みならAndroid設定判定は省略表示。
+- 接続方式は自動：標準ターミナルが使えれば端末内開発。非対応と判定した場合のみ外部SSHを自動案内。外部SSHはいつでも詳細設定から追加・編集できる（方式変更・詳細編集は v0.5 どおり維持）。
+- 結果行（CODEROAM1|user|port|SHA256:…）の手動貼り付けは廃止。代わりにペアリング方式：アプリが使い捨てトークンを準備コマンドに埋め込み、VMはホスト鍵指紋とトークンから証明（SHA-256）を ~/.coderoam/hostkey-proof に保存。アプリは公開鍵認証後に証明を照合できた場合のみ指紋を固定する。照合前は公開鍵署名と証明読み出し以外を送らない。不一致・固定指紋との不一致は停止し、自動再試行しない。
+- ユーザー名は専用sshdの認証前バナー（CODEROAM1|user|port）から自動取得（既定候補 droid、仮説）。外部SSHはホスト・ユーザーを詳細設定で入力し、外部用コマンド（sudo不要、鍵登録と全ホスト鍵の証明作成のみ）をサーバーで実行する。
+- 認証拒否・証明なしでは自動ループしない（次の復帰時に1回再判定）。到達不能（sshd未起動／転送未許可）は区別できないため両方を案内しポーリングを続ける。
+- 表示名は Code Roam。容量2GBの対象はアプリ本体のみ。openssh-server導入で起動しうる標準sshd（22番）には触れない。
+受入条件 AC-SET-07：通常フローで利用者が入力・選択・ターミナルからのコピーを一切しない（準備コマンドの貼り付け実行・sudo承認・転送許可・OS設定は残る）。設定やターミナルから戻ると自動で次の表示に切り替わる。ホスト鍵は証明照合なしに固定されない。
+
+### v0.7 反映（2026-11-28 / Claude Code）
+- 判定: **実装・単体テスト済み／実機未検証**
+- 変更内容: 自動判定セットアップ（SetupJudge・判定一覧・次の1手・表示中ポーリング）、ペアリング方式（結果行の手動貼付を廃止）、バナーによるユーザー名取得、外部SSH（詳細設定・外部用コマンド）、表示名 Code Roam、資料の不整合6件の解消（DECISIONS参照）
+- テスト: `./gradlew :core:setup:test` → 27件合格（証明値はシェルの sha256sum と一致を確認）／`./gradlew :p0probe:assembleDebug` 成功／`bash -n scripts/coderoam-setup.sh` OK
+- 残課題: 実機P0一式、ADR-25（バナー）、待受アドレス、wireframes.html のセットアップ画面は v0.6 のまま（v0.7 未反映）
