@@ -119,3 +119,9 @@ P1-1〜P5-2 の内容・完了条件は docs/IMPLEMENTATION-PLAN.md §7。P0 は
   - `app`：AppContainer（手動DI）、SetupCoordinator（自動判定＋ポーリング）、S01 自動判定画面、S02 プロジェクト（既存ディレクトリ登録・登録解除）、S11 設定（接続先編集・方式変更・ペアリングリセット・表示・下書き削除・環境診断・ライセンス）、ルーター（READY で自動遷移、Failed で復旧画面）、接続状態チップ、下部ナビの操作ガード、終了確認、前面サービス（specialUse）、通知権限要求、R8 設定
 - テスト: `./gradlew :core:setup:test :core:ssh:test :core:storage:testDebugUnitTest` → 44件合格（core/ssh 14件は MINA SSHD に実接続）／`:app:assembleDebug` 成功
 - 残課題: Compose UI テスト（エミュレータ要）、Docker test sshd での setup.sh 実行確認（要ディスク空き）、core/setup の判定文言を strings.xml へ移す、S03（clone）以降は P2〜P4
+
+### P0 実機検証（2026-11-28 / 依頼者＋Claude Code、Pixel 8a / Android 16）
+- 判定: **P0-01 合格、P0-02 一部合格**（ホスト鍵変更拒否・status/uninstall は未実施）、P0-03〜05 未実施
+- 結果詳細: docs/P0-VERIFICATION.md「実機結果」、DECISIONS.md「P0 実機結果」
+- 変更: プローブの gh 判定漏れ（ビルド不可）修正、PTY 検査をプロンプト待ちに修正・ロケール記録追加、転送許可が通知で出ない場合の「ポート管理」案内を追加、ADR-17/25 を確定
+- 残課題: P0-02 手順6・7、P0-03（Claude Code 導入・ログイン）、P0-04（プレビュー）、P0-05（VM寿命・再接続）

@@ -8,6 +8,8 @@
 #   - Code Roam 専用sshdを専用設定・専用PIDで起動。既存の sshd_config / 既存sshdには触れない。
 #   - 公開鍵認証のみ、rootログイン禁止、実行ユーザーのみ許可。
 #   - 認証前バナーに公開情報 `CODEROAM1|<user>|<port>` を出す（アプリがユーザー名を知るため）。
+#   - Claude Code を公式ネイティブインストーラで導入する（未導入時のみ、失敗しても接続準備は完了扱い。ADR-37）。
+#     ログインは導入とは別に、利用者が `claude` を起動して行う。
 # 外部SSH（--external）:
 #   - sshd・パッケージには触れず、公開鍵の登録とペアリング証明の作成のみ行う。sudo不要。
 # 共通:
@@ -15,7 +17,7 @@
 #     proof = sha256("CODEROAM1-HOSTKEY\n<SHA256指紋>\n<pair-token>\n")
 #
 # 使い方:
-#   bash setup.sh --pubkey '<ssh-ed25519 ...>' --pair-token <43文字> [--port 2222] [--listen 127.0.0.1]
+#   bash setup.sh --pubkey '<ssh-ed25519 ...>' --pair-token <43文字> [--port 2222] [--listen 127.0.0.1] [--skip-claude]
 #   bash setup.sh --external --pubkey '<ssh-ed25519 ...>' --pair-token <43文字>
 #   bash setup.sh --start [--listen 0.0.0.0] | --status | --uninstall
 #
@@ -25,10 +27,12 @@ set -euo pipefail
 
 VERSION=1
 PORT=2222
-LISTEN="127.0.0.1"; LISTEN_SET=0   # 転送方式の実機確認後に確定（P0-02）。0.0.0.0 は検証目的でのみ指定する。
+LISTEN="127.0.0.1"; LISTEN_SET=0   # P0-02（Pixel 8a）で 127.0.0.1 待受が転送されることを確認済み（ADR-17）。0.0.0.0 は検証目的でのみ指定する。
 PUBKEY=""
 TOKEN=""
 MODE="install"
+INSTALL_CLAUDE=1
+CLAUDE_INSTALLER_URL="https://claude.ai/install.sh"   # 公式手順 https://code.claude.com/docs/en/setup
 
 CONF=/etc/ssh/sshd_config.coderoam
 BANNER=/etc/ssh/coderoam_banner
@@ -48,6 +52,7 @@ while [ $# -gt 0 ]; do
     --port)       PORT="${2:-}"; shift 2 ;;
     --listen)     LISTEN="${2:-}"; LISTEN_SET=1; shift 2 ;;
     --external)   MODE="external"; shift ;;
+    --skip-claude) INSTALL_CLAUDE=0; shift ;;
     --start)      MODE="start"; shift ;;
     --status)     MODE="status"; shift ;;
     --uninstall)  MODE="uninstall"; shift ;;
@@ -150,6 +155,7 @@ done_message() {
   echo
   echo "✅ 準備が完了しました。Code Roam に戻ってください。"
   echo "   ポート $1 の転送を許可するか尋ねられたら「許可」を選んでください。"
+  echo "   通知が出ない場合は、ターミナル右上の ⚙ →「ポート管理」で $1 をオンにしてください。"
   echo "   （この画面から Code Roam へ何かをコピーする必要はありません）"
 }
 
@@ -172,6 +178,7 @@ case "$MODE" in
       chmod 600 "$HOME/.ssh/authorized_keys.tmp"
       mv "$HOME/.ssh/authorized_keys.tmp" "$HOME/.ssh/authorized_keys"
     fi
+    [ -f "$HOME/.bashrc" ] && sed -i '/# coderoam-managed$/d' "$HOME/.bashrc"
     rm -rf "$STATE_DIR"
     info "removed Code Roam sshd config, process, keys and proof (openssh-server package is kept)"
     exit 0 ;;
@@ -210,7 +217,7 @@ avail_kb="$(df -Pk "$HOME" | awk 'NR==2{print $4}')"
 # ---- 2. 最小パッケージ --------------------------------------------------
 # 注: openssh-server 導入で Debian 標準の ssh.service（22番）も起動しうるが、触れない（ADR-22）。
 missing=()
-for p in openssh-server git tmux; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
+for p in openssh-server git tmux curl ca-certificates; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
 if [ ${#missing[@]} -gt 0 ]; then
   info "installing: ${missing[*]}（sudo の承認が必要です）"
   sudo apt-get update
@@ -255,4 +262,30 @@ rm -f "$tmp"
 write_proof "$HOSTKEY.pub"
 
 start_sshd
+
+# ---- 6. Claude Code（任意。失敗しても接続準備は完了扱い） ------------------
+ensure_local_bin_path
+claude_found() { command -v claude >/dev/null 2>&1 || [ -x "$HOME/.local/bin/claude" ]; }
+# ~/.local/bin を対話シェルの PATH に載せる（Debian の ~/.profile はログイン時に存在した場合のみ追加するため）。冪等。
+ensure_local_bin_path() {
+  local line='case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac  # coderoam-managed'
+  touch "$HOME/.bashrc"
+  grep -qF '# coderoam-managed' "$HOME/.bashrc" || printf '\n%s\n' "$line" >> "$HOME/.bashrc"
+}
+if [ "$INSTALL_CLAUDE" -eq 1 ]; then
+  if claude_found; then
+    info "Claude Code: already installed"
+  else
+    info "installing Claude Code（公式インストーラ）"
+    if curl -fsSL "$CLAUDE_INSTALLER_URL" | bash; then
+      claude_found && info "Claude Code installed" || echo "[warn] Claude Code の導入を確認できませんでした（Code Roam から後で再試行できます）"
+    else
+      echo "[warn] Claude Code の導入に失敗しました（通信を確認し、準備コマンドを再実行してください）"
+    fi
+  fi
+fi
+
 done_message "$PORT"
+if [ "$INSTALL_CLAUDE" -eq 1 ] && claude_found; then
+  echo "   Claude Code のログインは Code Roam から接続後、または このターミナルで「claude」を実行して行えます。"
+fi

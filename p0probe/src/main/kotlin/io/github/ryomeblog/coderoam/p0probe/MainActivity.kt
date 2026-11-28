@@ -173,7 +173,7 @@ private fun NextActionCard(
                         Text(if (s.terminalPackage != null) "コピーしてターミナルを開く" else "準備コマンドをコピー")
                     }
                     Text(
-                        "ターミナルに貼り付けて実行 → sudo を承認 → 転送の許可を求められたら許可。ターミナルから何かをコピーして戻る必要はありません。",
+                        "ターミナルに貼り付けて実行 → sudo を承認 → 転送の許可を求められたら許可（通知が出ない場合はターミナルの ⚙ →「ポート管理」で 2222 をオン）。ターミナルから何かをコピーして戻る必要はありません。",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }

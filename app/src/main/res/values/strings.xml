@@ -40,7 +40,7 @@
     <string name="setup_copy_command">準備コマンドをコピー</string>
     <string name="setup_copy_and_open">コピーしてターミナルを開く</string>
     <string name="setup_manual_terminal_hint">ターミナルを手動で開ける場合は、そのまま準備コマンドを実行しても構いません。</string>
-    <string name="setup_run_command_help">ターミナルに貼り付けて実行 → sudo を承認 → 転送の許可を求められたら許可。ターミナルから何かをコピーして戻る必要はありません。</string>
+    <string name="setup_run_command_help">ターミナルに貼り付けて実行 → sudo を承認 → 転送の許可を求められたら許可（通知が出ない場合はターミナルの ⚙ →「ポート管理」で 2222 をオン）。ターミナルから何かをコピーして戻る必要はありません。</string>
     <string name="setup_go_external">外部SSHを設定する</string>
     <string name="setup_edit_target">接続先を編集</string>
     <string name="setup_copy_external">外部用コマンドをコピー</string>

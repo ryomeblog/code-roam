@@ -78,3 +78,6 @@ Android端末だけでcloneからClaude Codeによる実装、ファイル・Git
 - アプリID `io.github.ryomeblog.coderoam`、UI は日本語のみ（strings.xml）、ライセンス MIT、Git 認証は VM 内 `gh auth login`。
 - 技術方針の変更：Hilt/Room → 手動DI＋DataStore（ADR-30）、プレビューは SSH ローカル転送に統一（ADR-31）、sshd は systemd ユニットで自動起動（ADR-32）、接続中は前面サービス（ADR-33）。
 - 開発・テスト環境は docs/DEV-ENVIRONMENT.md（エミュレータ Pixel_10_API_36、Docker の test sshd）。ディスク空き 10GB 以上が前提。
+
+## v0.9 Claude Code の自動導入（現行）
+- ローカル準備コマンドで Claude Code を公式インストーラで導入する（未導入時のみ・失敗しても接続準備は完了・`--skip-claude` で省略）。ログインは利用者操作のまま。外部SSHは対象外（ADR-37）。

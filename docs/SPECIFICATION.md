@@ -123,3 +123,7 @@ Docker、LSP、デバッガ、VS Code拡張、Androidビルド、GPU開発は対
 - アプリID `io.github.ryomeblog.coderoam`、UI は日本語のみ（strings.xml）、ライセンス MIT、Git 認証は VM 内 `gh auth login`。
 - 技術方針の変更：Hilt/Room → 手動DI＋DataStore（ADR-30）、プレビューは SSH ローカル転送に統一（ADR-31）、sshd は systemd ユニットで自動起動（ADR-32）、接続中は前面サービス（ADR-33）。
 - 開発・テスト環境は docs/DEV-ENVIRONMENT.md（エミュレータ Pixel_10_API_36、Docker の test sshd）。ディスク空き 10GB 以上が前提。
+
+## v0.9 Claude Code の自動導入（依頼者決定 2026-11-28、ADR-37。旧記述と矛盾する場合はこちらを優先）
+- ローカルの準備コマンドは、Claude Code が未導入なら公式インストーラで導入まで行う（貼り付け実行という利用者の明示操作に含める）。導入に失敗しても SSH 準備は完了扱いとし、Claude のみ未導入として扱う。
+- ログインは導入と分離し、利用者が `claude` を起動して行う。外部SSHの外部用コマンドでは導入しない。

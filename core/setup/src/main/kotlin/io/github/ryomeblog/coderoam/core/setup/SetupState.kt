@@ -155,7 +155,7 @@ object SetupJudge {
                 CheckState.UNKNOWN, CheckState.NEEDS_ACTION -> NextAction.ENABLE_LINUX to
                     "標準ターミナルが見つからないか無効です（未有効化とは断定できません）。"
                 CheckState.READY -> NextAction.RUN_PREPARE_COMMAND to if (o.commandCopied) {
-                    "完了を待っています。ターミナルでコマンドが終わり、ポート転送の許可を求められたら許可してください。"
+                    "完了を待っています。ターミナルでコマンドが終わり、ポート転送の許可を求められたら許可してください。通知が出ない場合はターミナルの ⚙ →「ポート管理」で 2222 をオンにしてください。"
                 } else {
                     "標準ターミナルを使えます。準備コマンドを実行してください。"
                 }

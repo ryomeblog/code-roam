@@ -140,6 +140,7 @@ class SshChecker(private val log: (String) -> Unit) {
             Tool.TMUX -> "tmux -V"
             Tool.NODE -> "bash -lc 'node --version'"
             Tool.CLAUDE -> "bash -lc 'claude --version'"
+            Tool.GH -> "bash -lc 'gh --version'"
         }
         return runCatching {
             val (status, out) = execRaw(ssh, cmd)
@@ -157,6 +158,9 @@ class SshChecker(private val log: (String) -> Unit) {
             execRaw(ssh, "tmux has-session -t coderoam-p0 2>/dev/null && echo EXISTING || (tmux new-session -d -s coderoam-p0 && echo CREATED)").second.trim()
         }
         step("SFTP 往復（UTF-8・一時ファイル→rename）") { sftpRoundTrip(ssh) }
+        step("ロケール") {
+            execRaw(ssh, "echo LANG=\${LANG:-unset} LC_ALL=\${LC_ALL:-unset}; locale -a 2>/dev/null | tr '\\n' ' '").second.trim()
+        }
         step("PTY 日本語・resize") { ptyTest(ssh) }
     }
 
@@ -228,6 +232,8 @@ class SshChecker(private val log: (String) -> Unit) {
                 return false
             }
 
+            // シェル起動直後の先行入力は端末初期化で破棄されうるため、プロンプト表示を待ってから送る
+            val prompt = waitFor("$ ", 8000)
             send("echo \"日本語テスト-\$((40+2))\"\n")
             val jp = waitFor("日本語テスト-42")
             shell.changeWindowDimensions(100, 30, 0, 0)
@@ -237,9 +243,11 @@ class SshChecker(private val log: (String) -> Unit) {
             send("exit\n")
             shell.join(3, TimeUnit.SECONDS)
             reader.join(1000)
-            check(jp) { "日本語エコーを受信できません" }
+            val tail = synchronized(out) { out.take(600).toString() }
+                .replace("\u001b", "<ESC>").replace("\r", "").replace("\n", "⏎")
+            check(jp) { "日本語エコーを受信できません。prompt=${if (prompt) "ok" else "ng"} resize=${if (resized) "ok" else "ng"} 受信末尾: $tail" }
             check(resized) { "resize が反映されません（stty size != 30 100）" }
-            return "UTF-8 echo ok / resize 80x24→100x30 ok"
+            return "UTF-8 echo ok / resize 80x24→100x30 ok (prompt=${if (prompt) "ok" else "timeout"})"
         }
     }
 
