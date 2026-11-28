@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    `java-test-fixtures`
 }
 
 kotlin {
@@ -13,9 +14,13 @@ dependencies {
     implementation(libs.bcprov)
     implementation(libs.bcpkix)
 
+    // 結合テスト用 SSH サーバー（他の core モジュールのテストからも使う）
+    testFixturesApi(libs.mina.sshd.core)
+    testFixturesApi(libs.mina.sshd.sftp)
+    testFixturesApi(libs.bcprov)
+    testFixturesApi(project(":core:setup"))
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.mina.sshd.core)
-    testImplementation(libs.mina.sshd.sftp)
     testRuntimeOnly(libs.slf4j.nop)
 }

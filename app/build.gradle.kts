@@ -54,6 +54,10 @@ dependencies {
     implementation(project(":core:setup"))
     implementation(project(":core:ssh"))
     implementation(project(":core:storage"))
+    implementation(project(":core:terminal"))
+    implementation(project(":core:files"))
+    implementation(project(":core:git"))
+    implementation(project(":core:preview"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

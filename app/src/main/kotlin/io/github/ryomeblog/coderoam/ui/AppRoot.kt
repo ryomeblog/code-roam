@@ -46,6 +46,20 @@ import io.github.ryomeblog.coderoam.ui.projects.ProjectsScreen
 import io.github.ryomeblog.coderoam.ui.settings.SettingsScreen
 import io.github.ryomeblog.coderoam.ui.setup.SetupScreen
 import io.github.ryomeblog.coderoam.ui.theme.CrColors
+import io.github.ryomeblog.coderoam.core.storage.Project
+import io.github.ryomeblog.coderoam.ui.files.EditorScreen
+import io.github.ryomeblog.coderoam.ui.files.FilesScreen
+import io.github.ryomeblog.coderoam.ui.git.CloneScreen
+import io.github.ryomeblog.coderoam.ui.git.DiffScreen
+import io.github.ryomeblog.coderoam.ui.git.GitScreen
+import io.github.ryomeblog.coderoam.ui.preview.PreviewScreen
+import io.github.ryomeblog.coderoam.ui.terminal.PromptScreen
+import io.github.ryomeblog.coderoam.ui.terminal.TerminalScreen
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import android.net.Uri
 import kotlinx.coroutines.launch
 
 object Routes {
@@ -104,49 +118,55 @@ private fun MainScaffold(c: AppContainer, conn: ConnState) {
     val repo = remember { ProjectRepository(c) }
     val scope = rememberCoroutineScope()
     val projects by c.store.projects.collectAsStateWithLifecycle(null)
-    val hasProject = projects?.current != null
+    val project = projects?.current
+    val hasProject = project != null
     val connected = conn is ConnState.Connected
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     var confirmExit by remember { mutableStateOf(false) }
     val activity = LocalContext.current as? android.app.Activity
+    val snackbar = remember { SnackbarHostState() }
+    val message: (String) -> Unit = { m -> if (m.isNotBlank()) scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(m) } }
 
     // 戻る順序：IMEを閉じる（システム）→ 子画面を戻る（NavHost）→ 最上位で終了確認
     BackHandler(enabled = route == Routes.PROJECTS) { confirmExit = true }
 
-    Column(Modifier.fillMaxSize().imePadding()) {
-        androidx.compose.foundation.layout.Row(
-            Modifier.padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(projects?.current?.name ?: stringResource(R.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            ConnectionChip(conn) { scope.launch { c.connection.reconnectNow() } }
-            TextButton(onClick = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } }) { Text(stringResource(R.string.settings)) }
-        }
-        Box(Modifier.weight(1f)) {
-            MainNavHost(nav, c, repo, connected)
-        }
-        if (!imeVisible && route != Routes.SETTINGS) {
-            NavigationBar {
-                tabs.forEach { t ->
-                    val enabled = connected && (!t.needsProject || hasProject)
-                    NavigationBarItem(
-                        selected = route == t.route,
-                        enabled = enabled,
-                        onClick = {
-                            nav.navigate(t.route) {
-                                popUpTo(Routes.PROJECTS) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = {},
-                        label = { Text(stringResource(t.label), color = if (enabled) MaterialTheme.colorScheme.onSurface else CrColors.muted) },
-                    )
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().imePadding()) {
+            androidx.compose.foundation.layout.Row(
+                Modifier.padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(project?.name ?: stringResource(R.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                ConnectionChip(conn) { scope.launch { c.connection.reconnectNow() } }
+                TextButton(onClick = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } }) { Text(stringResource(R.string.settings)) }
+            }
+            Box(Modifier.weight(1f)) {
+                MainNavHost(nav, c, repo, project, connected, message)
+            }
+            if (!imeVisible && route?.substringBefore('?') in TOP_ROUTES) {
+                NavigationBar {
+                    tabs.forEach { t ->
+                        val enabled = connected && (!t.needsProject || hasProject)
+                        NavigationBarItem(
+                            selected = route == t.route,
+                            enabled = enabled,
+                            onClick = {
+                                nav.navigate(t.route) {
+                                    popUpTo(Routes.PROJECTS) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = {},
+                            label = { Text(stringResource(t.label), color = if (enabled) MaterialTheme.colorScheme.onSurface else CrColors.muted) },
+                        )
+                    }
                 }
             }
         }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp))
     }
     if (confirmExit) {
         AlertDialog(
@@ -159,20 +179,85 @@ private fun MainScaffold(c: AppContainer, conn: ConnState) {
     }
 }
 
+private val TOP_ROUTES = setOf(Routes.PROJECTS, Routes.FILES, Routes.TERMINAL, Routes.GIT, Routes.PREVIEW)
+
+private fun enc(s: String) = Uri.encode(s)
+
 @Composable
-private fun MainNavHost(nav: NavHostController, c: AppContainer, repo: ProjectRepository, connected: Boolean) {
+private fun MainNavHost(
+    nav: NavHostController,
+    c: AppContainer,
+    repo: ProjectRepository,
+    project: Project?,
+    connected: Boolean,
+    message: (String) -> Unit,
+) {
+    fun goTab(r: String) = nav.navigate(r) {
+        popUpTo(Routes.PROJECTS) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
     NavHost(nav, startDestination = Routes.PROJECTS) {
         composable(Routes.PROJECTS) {
-            ProjectsScreen(c, repo, enabled = connected, onOpen = { nav.navigate(Routes.TERMINAL) }, onClone = { nav.navigate(Routes.CLONE) })
+            ProjectsScreen(c, repo, enabled = connected, onOpen = { goTab(Routes.TERMINAL) }, onClone = { nav.navigate(Routes.CLONE) })
         }
         composable(Routes.SETTINGS) { SettingsScreen(c) { nav.popBackStack() } }
-        listOf(Routes.CLONE, Routes.FILES, Routes.TERMINAL, Routes.GIT, Routes.PREVIEW).forEach { r ->
-            composable(r) { Placeholder() }
+        composable(Routes.CLONE) {
+            CloneScreen(c, repo, connected) { nav.popBackStack(); goTab(Routes.FILES) }
+        }
+        composable(Routes.FILES) {
+            NeedProject(project) { p ->
+                FilesScreen(c, p, connected, onOpenFile = { path, line ->
+                    nav.navigate("${Routes.EDITOR}?path=${enc(path)}&line=${line ?: 0}")
+                }, message = message)
+            }
+        }
+        composable(
+            "${Routes.EDITOR}?path={path}&line={line}",
+            arguments = listOf(navArgument("path") { type = NavType.StringType }, navArgument("line") { type = NavType.IntType; defaultValue = 0 }),
+        ) { e ->
+            val path = e.arguments?.getString("path").orEmpty()
+            val line = e.arguments?.getInt("line")?.takeIf { it > 0 }
+            NeedProject(project) { p -> EditorScreen(c, p, path, line, connected, onClose = { nav.popBackStack() }, message = message) }
+        }
+        composable(Routes.TERMINAL) {
+            NeedProject(project) { p -> TerminalScreen(c, p, connected, onLongInput = { nav.navigate(Routes.PROMPT) }, message = message) }
+        }
+        composable(Routes.PROMPT) {
+            NeedProject(project) { p -> PromptScreen(c, p, connected, onViewLog = { nav.popBackStack() }, message = message) }
+        }
+        composable(Routes.GIT) {
+            NeedProject(project) { p ->
+                GitScreen(c, p, connected, onOpenDiff = { path, staged, untracked ->
+                    nav.navigate("${Routes.DIFF}?path=${enc(path)}&staged=$staged&untracked=$untracked")
+                }, message = message)
+            }
+        }
+        composable(
+            "${Routes.DIFF}?path={path}&staged={staged}&untracked={untracked}",
+            arguments = listOf(
+                navArgument("path") { type = NavType.StringType },
+                navArgument("staged") { type = NavType.BoolType; defaultValue = false },
+                navArgument("untracked") { type = NavType.BoolType; defaultValue = false },
+            ),
+        ) { e ->
+            val a = e.arguments
+            NeedProject(project) { p ->
+                DiffScreen(c, p, a?.getString("path").orEmpty(), a?.getBoolean("staged") == true, a?.getBoolean("untracked") == true, connected,
+                    onDone = { nav.popBackStack() }, message = message)
+            }
+        }
+        composable(Routes.PREVIEW) {
+            NeedProject(project) { p -> PreviewScreen(c, p, connected, onOpenTerminal = { goTab(Routes.TERMINAL) }) }
         }
     }
 }
 
 @Composable
-private fun Placeholder() = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-    Text(stringResource(R.string.not_yet), color = CrColors.muted)
+private fun NeedProject(project: Project?, content: @Composable (Project) -> Unit) {
+    if (project == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.projects_need_project), color = CrColors.muted)
+        }
+    } else content(project)
 }

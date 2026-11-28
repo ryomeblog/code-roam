@@ -73,6 +73,9 @@ class AppContainer(
 
     val setup = SetupCoordinator(this)
 
+    /** 現在のプロジェクトの作業状態（ターミナル・プレビュー転送）。 */
+    val workspace = io.github.ryomeblog.coderoam.work.Workspace(scope, connection)
+
     init {
         scope.launch {
             connection.state.collect { st ->

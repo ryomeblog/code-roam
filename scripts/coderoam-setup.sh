@@ -264,7 +264,6 @@ write_proof "$HOSTKEY.pub"
 start_sshd
 
 # ---- 6. Claude Code（任意。失敗しても接続準備は完了扱い） ------------------
-ensure_local_bin_path
 claude_found() { command -v claude >/dev/null 2>&1 || [ -x "$HOME/.local/bin/claude" ]; }
 # ~/.local/bin を対話シェルの PATH に載せる（Debian の ~/.profile はログイン時に存在した場合のみ追加するため）。冪等。
 ensure_local_bin_path() {
@@ -272,6 +271,7 @@ ensure_local_bin_path() {
   touch "$HOME/.bashrc"
   grep -qF '# coderoam-managed' "$HOME/.bashrc" || printf '\n%s\n' "$line" >> "$HOME/.bashrc"
 }
+ensure_local_bin_path
 if [ "$INSTALL_CLAUDE" -eq 1 ]; then
   if claude_found; then
     info "Claude Code: already installed"

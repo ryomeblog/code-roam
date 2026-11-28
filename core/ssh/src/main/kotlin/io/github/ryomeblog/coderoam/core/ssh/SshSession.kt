@@ -80,6 +80,17 @@ class SshSession internal constructor(
         return ShellChannel(s, s.startShell())
     }
 
+    /**
+     * PTY 付きでコマンドを直接起動する（例：`tmux new-session -A -s <name>`）。
+     * シェルへ文字列を打ち込まないため、起動直後の入力破棄（P0-02 で確認）の影響を受けない。
+     */
+    fun openPty(args: List<String>, cwd: String? = null, term: String = "xterm-256color", cols: Int = 80, rows: Int = 24): ShellChannel {
+        val s = client.startSession()
+        s.allocatePTY(term, cols, rows, 0, 0, emptyMap())
+        val cmd = s.exec(buildCommand(args, cwd))
+        return ShellChannel(s, cmd)
+    }
+
     @Synchronized
     fun sftp(): SFTPClient {
         val existing = sftpClient
@@ -134,9 +145,14 @@ class StreamingExec internal constructor(
     }
 }
 
-class ShellChannel internal constructor(private val session: Session, private val shell: Session.Shell) : Closeable {
+class ShellChannel internal constructor(
+    private val session: Session,
+    private val shell: net.schmizz.sshj.connection.channel.Channel,
+) : Closeable {
     val output: InputStream get() = shell.inputStream
     val isOpen: Boolean get() = shell.isOpen
+    /** コマンド終了時の終了コード（実行中・不明は null） */
+    val exitStatus: Int? get() = (shell as? net.schmizz.sshj.connection.channel.direct.SessionChannel)?.exitStatus
 
     @Synchronized
     fun write(bytes: ByteArray) {
@@ -144,7 +160,10 @@ class ShellChannel internal constructor(private val session: Session, private va
         shell.outputStream.flush()
     }
 
-    fun resize(cols: Int, rows: Int) = shell.changeWindowDimensions(cols, rows, 0, 0)
+    fun resize(cols: Int, rows: Int) {
+        // Shell / Command とも実体は SessionChannel（window-change を送れる）
+        (shell as? net.schmizz.sshj.connection.channel.direct.SessionChannel)?.changeWindowDimensions(cols, rows, 0, 0)
+    }
 
     override fun close() {
         runCatching { shell.close() }

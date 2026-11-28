@@ -80,11 +80,11 @@ fun SettingsScreen(c: AppContainer, onClose: () -> Unit) {
             var host by remember(p.id, p.host) { mutableStateOf(p.host) }
             var port by remember(p.id, p.port) { mutableStateOf(p.port.toString()) }
             var user by remember(p.id, p.user) { mutableStateOf(p.user.orEmpty()) }
-            OutlinedTextField(host, { host = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.settings_host)) }, singleLine = true)
+            OutlinedTextField(host, { host = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.settings_host)) }, singleLine = true, keyboardOptions = io.github.ryomeblog.coderoam.ui.common.AsciiKeyboard)
             Row {
                 OutlinedTextField(port, { port = it.filter(Char::isDigit).take(5) }, Modifier.width(110.dp),
                     label = { Text(stringResource(R.string.settings_port)) }, singleLine = true)
-                OutlinedTextField(user, { user = it }, Modifier.weight(1f).padding(start = 8.dp), singleLine = true,
+                OutlinedTextField(user, { user = it }, Modifier.weight(1f).padding(start = 8.dp), singleLine = true, keyboardOptions = io.github.ryomeblog.coderoam.ui.common.AsciiKeyboard,
                     label = { Text(stringResource(if (p.kind == ProfileKind.LOCAL) R.string.settings_user_auto else R.string.settings_user)) })
             }
             Button(onClick = {

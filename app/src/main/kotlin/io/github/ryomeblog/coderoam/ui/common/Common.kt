@@ -72,3 +72,14 @@ fun ConnectionChip(state: ConnState, onClick: () -> Unit) {
     }
     AssistChip(onClick = onClick, label = { Text("● $label", color = color, fontSize = 12.sp) })
 }
+
+/**
+ * URL・パス・ホスト名など英数字の入力欄（日本語IMEのかな入力で始まらないようにする）。
+ * Pixel 8a の Gboard（12キー日本語）は Uri / IME_FLAG_FORCE_ASCII を無視したため、
+ * 英字配列が確実に出るパスワード種別を使う（表示は伏せない：visualTransformation は既定のまま）。DECISIONS ADR-38。
+ */
+val AsciiKeyboard = androidx.compose.foundation.text.KeyboardOptions(
+    keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
+    autoCorrectEnabled = false,
+    capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.None,
+)

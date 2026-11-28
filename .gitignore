@@ -24,3 +24,6 @@ id_*
 !id_*.pub.example
 .env
 .claude/settings.local.json
+
+# Web bundles (built output is committed under app/src/main/assets)
+node_modules/

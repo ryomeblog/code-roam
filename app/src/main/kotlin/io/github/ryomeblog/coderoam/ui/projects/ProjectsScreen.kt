@@ -76,7 +76,7 @@ fun ProjectsScreen(c: AppContainer, repo: ProjectRepository, enabled: Boolean, o
             title = { Text(stringResource(R.string.projects_add_existing)) },
             text = {
                 Column {
-                    OutlinedTextField(path, { path = it; error = null }, label = { Text(stringResource(R.string.projects_path)) }, singleLine = true)
+                    OutlinedTextField(path, { path = it; error = null }, label = { Text(stringResource(R.string.projects_path)) }, singleLine = true, keyboardOptions = io.github.ryomeblog.coderoam.ui.common.AsciiKeyboard)
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
             },

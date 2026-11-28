@@ -92,5 +92,135 @@
     <string name="exit_title">Code Roam を終了しますか？</string>
     <string name="exit_body">接続中のセッションは接続先の tmux に残ります。</string>
     <string name="exit">終了</string>
-    <string name="not_yet">この画面は実装中です</string>
+
+    <!-- 共通 -->
+    <string name="retry">再試行</string>
+    <string name="refresh">更新</string>
+    <string name="open">開く</string>
+    <string name="back">戻る</string>
+    <string name="add">追加</string>
+    <string name="create">作成</string>
+    <string name="rename">名前を変更</string>
+    <string name="discard">破棄</string>
+    <string name="send">送信</string>
+    <string name="not_connected_banner">切断中です。再接続を待っています（入力は保持されます）。</string>
+    <string name="error_prefix">エラー: %1$s</string>
+    <string name="open_link_title">外部ブラウザで開きますか？</string>
+    <string name="open_link_body">%1$s</string>
+
+    <!-- S03 Clone -->
+    <string name="clone_title">リポジトリを clone</string>
+    <string name="clone_url">URL（https / git@ / owner/repo）</string>
+    <string name="clone_dest">保存先（ホームからの相対）</string>
+    <string name="clone_start">clone</string>
+    <string name="clone_cancel">中止</string>
+    <string name="clone_invalid_url">URL が不正です（https://、ssh://、git@host:path、owner/repo のみ）</string>
+    <string name="clone_exists">保存先が既に存在します</string>
+    <string name="clone_failed">clone に失敗しました（終了コード %1$d）</string>
+    <string name="clone_cancelled">中止しました。途中まで作られたフォルダ %1$s が残っている場合があります。</string>
+    <string name="clone_delete_partial">途中のフォルダを削除</string>
+    <string name="clone_auth_help">認証に失敗しました。非公開リポジトリや push には GitHub CLI のログインが必要です。Terminal タブで「gh auth login」を実行してください（gh が無い場合は「sudo apt install gh」）。</string>
+    <string name="clone_copy_gh">gh auth login をコピー</string>
+
+    <!-- S04 Files / S05 Editor -->
+    <string name="files_search">検索</string>
+    <string name="files_search_names">ファイル名</string>
+    <string name="files_search_content">内容</string>
+    <string name="files_new_file">新規ファイル</string>
+    <string name="files_new_folder">新規フォルダ</string>
+    <string name="files_name">名前</string>
+    <string name="files_copy_path">パスをコピー</string>
+    <string name="files_to_claude">Claudeに渡す</string>
+    <string name="files_delete_title">削除しますか？</string>
+    <string name="files_delete_body">%1$s を削除します。元に戻せません。</string>
+    <string name="files_empty">空のフォルダです</string>
+    <string name="files_added_to_prompt">%1$s をプロンプトに追加しました</string>
+    <string name="editor_readonly">読み取り専用（%1$s）</string>
+    <string name="editor_reason_big">2MiB超のため先頭のみ表示</string>
+    <string name="editor_reason_binary">バイナリファイル</string>
+    <string name="editor_reason_outside">ワークスペース外を指すリンク</string>
+    <string name="editor_saved">保存しました</string>
+    <string name="editor_reload">再読込</string>
+    <string name="editor_overwrite">上書き</string>
+    <string name="editor_save_as">別名で保存</string>
+    <string name="editor_conflict_title">ファイルが外部で変更されています</string>
+    <string name="editor_conflict_body">開いた後に Claude などがこのファイルを変更しました。あなたの未保存の編集は保持されています。下は「外部の内容 → あなたの編集」の差分です。</string>
+    <string name="editor_conflict_deleted">開いた後にこのファイルは削除されました。</string>
+    <string name="editor_unsaved_title">未保存の変更があります</string>
+    <string name="editor_unsaved_body">破棄して戻りますか？</string>
+    <string name="editor_reloaded">外部の変更を読み込みました</string>
+    <string name="editor_diff_too_big">差分が大きいため省略しました</string>
+
+    <!-- S06 Terminal / S07 Prompt -->
+    <string name="term_input_hint">コマンド・指示（変換確定後に送信）</string>
+    <string name="term_raw_hint">直接入力：確定した文字をすぐ送信</string>
+    <string name="term_mode_raw">直接</string>
+    <string name="term_mode_long">長文</string>
+    <string name="term_claude_start">claude</string>
+    <string name="term_claude_continue">continue</string>
+    <string name="term_claude_resume">resume</string>
+    <string name="term_busy">%1$s が実行中のため送りません</string>
+    <string name="term_send_failed">送信できませんでした（再送はしません）: %1$s</string>
+    <string name="term_new_session">セッション追加</string>
+    <string name="term_max_sessions">セッションは最大4つです</string>
+    <string name="term_close_title">%1$s を終了しますか？</string>
+    <string name="term_close_body">tmux セッションごと終了し、中で動いているプロセスも止まります。</string>
+    <string name="term_close">終了</string>
+    <string name="term_ended">セッションが終了しました</string>
+    <string name="term_restart">新しく開始</string>
+    <string name="term_attaching">接続しています…</string>
+    <string name="term_error">セッションを開けません: %1$s</string>
+    <string name="prompt_title">長文入力</string>
+    <string name="prompt_hint">Claude への指示など（下書きは自動保存）</string>
+    <string name="prompt_view_log">ログを見る</string>
+    <string name="prompt_clear">取消</string>
+    <string name="prompt_clear_title">下書きを消しますか？</string>
+    <string name="prompt_attach">添付</string>
+    <string name="prompt_attached">添付しました: %1$s</string>
+    <string name="prompt_to">送信先: %1$s</string>
+
+    <!-- S08 Git / S09 Diff -->
+    <string name="git_changes">変更</string>
+    <string name="git_history">履歴</string>
+    <string name="git_branches">ブランチ</string>
+    <string name="git_staged">ステージ済み</string>
+    <string name="git_unstaged">未ステージ</string>
+    <string name="git_untracked">未追跡</string>
+    <string name="git_conflicted">競合（Terminal で解決してください）</string>
+    <string name="git_stage">ステージ</string>
+    <string name="git_unstage">解除</string>
+    <string name="git_stage_all">すべてステージ</string>
+    <string name="git_commit_message">コミットメッセージ</string>
+    <string name="git_commit">commit</string>
+    <string name="git_push">push</string>
+    <string name="git_pull">pull</string>
+    <string name="git_fetch">fetch</string>
+    <string name="git_clean">変更はありません</string>
+    <string name="git_not_repo">Git リポジトリではありません</string>
+    <string name="git_branch_line">%1$s %2$s</string>
+    <string name="git_ahead_behind">↑%1$d ↓%2$d</string>
+    <string name="git_output">出力</string>
+    <string name="git_discard_title">変更を破棄しますか？</string>
+    <string name="git_discard_body">%1$s の作業ツリーの変更を破棄します。元に戻せません。</string>
+    <string name="git_load_more">さらに読み込む</string>
+    <string name="git_new_branch">新しいブランチ</string>
+    <string name="git_switch">切替</string>
+    <string name="git_dirty_warning">未コミットの変更があります。切り替えると変更が持ち越されるか、切替に失敗します。続けますか？</string>
+    <string name="git_remote">リモート</string>
+    <string name="diff_staged">ステージ済みの差分</string>
+    <string name="diff_unstaged">作業ツリーの差分</string>
+    <string name="diff_empty">差分はありません</string>
+
+    <!-- S10 Preview -->
+    <string name="preview_ports">ポート</string>
+    <string name="preview_add_port">ポートを追加</string>
+    <string name="preview_port">ポート番号</string>
+    <string name="preview_start">表示</string>
+    <string name="preview_external">Chrome で開く</string>
+    <string name="preview_not_listening">ポート %1$d で待ち受けていません。Terminal の Server セッションで開発サーバーを起動してください（例: npm run dev -- --host 127.0.0.1）。</string>
+    <string name="preview_open_terminal">Terminal を開く</string>
+    <string name="preview_failed">転送できません: %1$s</string>
+    <string name="preview_forwarding">127.0.0.1:%1$d → 接続先:%2$d</string>
+    <string name="preview_leave_title">プレビュー外のページです</string>
+    <string name="preview_leave_body">%1$s を外部ブラウザで開きますか？</string>
 </resources>
