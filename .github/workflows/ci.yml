@@ -21,6 +21,6 @@ jobs:
       - name: Install Android platform 37
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null
       - name: Unit tests and debug build
-        run: ./gradlew :core:setup:test :p0probe:assembleDebug --console=plain
+        run: ./gradlew test :app:assembleDebug :p0probe:assembleDebug --console=plain
       - name: Setup script syntax
         run: bash -n scripts/coderoam-setup.sh

@@ -61,8 +61,10 @@ class Workspace(private val scope: CoroutineScope, private val connection: Conne
     /** プロジェクトを開く：既存の tmux セッションを探し、無ければ Claude セッションを1つ作る。 */
     suspend fun open(p: Project) = mutex.withLock {
         if (project?.id == p.id && _sessions.value.isNotEmpty()) return@withLock
-        _sessions.value.forEach { it.detach() }
-        preview.closeAll()
+        withContext(Dispatchers.IO) {
+            _sessions.value.forEach { it.detach() }
+            preview.closeAll()
+        }
         project = p
         val s = connection.session
         val names = if (s?.isConnected == true) withContext(Dispatchers.IO) { runCatching { Tmux.list(s, p.id) }.getOrDefault(emptyList()) } else emptyList()
@@ -90,7 +92,7 @@ class Workspace(private val scope: CoroutineScope, private val connection: Conne
 
     /** セッション終了（UI で確認済み）。tmux セッションごと終了する。 */
     suspend fun close(t: TerminalSession) = mutex.withLock {
-        t.detach()
+        withContext(Dispatchers.IO) { t.detach() }
         connection.session?.takeIf { it.isConnected }?.let { s -> withContext(Dispatchers.IO) { runCatching { Tmux.kill(s, t.name) } } }
         _sessions.value = _sessions.value - t
         _active.value = _active.value.coerceIn(0, (_sessions.value.size - 1).coerceAtLeast(0))

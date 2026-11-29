@@ -7,6 +7,10 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 enum class SessionKind(val label: String, val key: String) {
@@ -70,6 +74,8 @@ object Tmux {
         if (home.startsWith("/")) confPath = "$home/$CONF"
         s.exec(listOf("mkdir", "-p", ".coderoam"))
         s.exec(listOf("sh", "-c", "cat > \"$1\"", "_", CONF), stdin = CONF_BODY.toByteArray())
+        // サーバーが既に動いている場合（-f は起動時のみ有効）も設定を反映する。未起動なら失敗して構わない。
+        s.exec(listOf("tmux", "-L", SOCKET, "source-file", confPath))
     }
 
     fun list(s: SshSession, projectId: String): List<SessionName> {
@@ -102,6 +108,12 @@ class TerminalSession(val name: SessionName, val root: String) {
     val ring = OutputRing()
 
     @Volatile private var channel: ShellChannel? = null
+
+    /**
+     * 送信・resize は専用スレッドで直列に行う（UI スレッドからのソケット書込は Android で例外になり、
+     * SSHJ の送信バッファが壊れて以後の送信がすべて失敗するため）。
+     */
+    private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "term-io-${name.value}").apply { isDaemon = true } }
     @Volatile private var cols = 80
     @Volatile private var rows = 24
 
@@ -147,17 +159,42 @@ class TerminalSession(val name: SessionName, val root: String) {
         }
     }
 
-    /** 送信（失敗時は例外を返すだけで再送しない）。 */
-    fun write(bytes: ByteArray): Result<Unit> = runCatching {
+    /** 送信（失敗時は例外を返すだけで再送しない）。失敗したチャネルは閉じ、利用者の「再試行」で attach し直す。 */
+    fun write(bytes: ByteArray): Result<Unit> = try {
+        io.submit(Callable { writeNow(bytes) }).get(15, TimeUnit.SECONDS)
+        Result.success(Unit)
+    } catch (e: ExecutionException) {
+        Result.failure(e.cause ?: e)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /** 端末からの自動応答など、結果を待たない送信。 */
+    fun writeAsync(bytes: ByteArray) {
+        io.execute { runCatching { writeNow(bytes) } }
+    }
+
+    private fun writeNow(bytes: ByteArray) {
         val ch = channel ?: error("not attached")
         check(ch.isOpen) { "not attached" }
-        ch.write(bytes)
+        try {
+            ch.write(bytes)
+        } catch (e: Exception) {
+            synchronized(this) {
+                if (channel === ch) {
+                    channel = null
+                    runCatching { ch.close() }
+                    _state.value = TermState.Error(e.message ?: e.javaClass.simpleName)
+                }
+            }
+            throw e
+        }
     }
 
     fun resize(c: Int, r: Int) {
         if (c < 2 || r < 2) return
         cols = c; rows = r
-        runCatching { channel?.resize(c, r) }
+        io.execute { runCatching { channel?.resize(c, r) } }
     }
 
     @Synchronized

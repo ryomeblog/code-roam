@@ -109,7 +109,7 @@ fun TerminalScreen(c: AppContainer, project: Project, connected: Boolean, onLong
             }
             // xterm.js からの端末応答（DA・カーソル位置等）。利用者の文字入力はここを通らない。
             "input" -> m["data"]?.jsonPrimitive?.content?.let { d ->
-                ws.sessions.value.getOrNull(ws.active.value)?.write(d.toByteArray(Charsets.UTF_8))
+                ws.sessions.value.getOrNull(ws.active.value)?.writeAsync(d.toByteArray(Charsets.UTF_8))
             }
             "state" -> bracketed = m["bracketedPaste"]?.jsonPrimitive?.content == "true"
             "link" -> link = m["url"]?.jsonPrimitive?.content?.takeIf { it.startsWith("https://") || it.startsWith("http://") }

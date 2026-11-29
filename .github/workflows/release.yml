@@ -1,0 +1,57 @@
+name: release
+
+# vX.Y.Z タグの push で署名済み APK を作り GitHub Releases に添付する（ADR-29, docs/RELEASE.md）。
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android platform 37
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null
+      - name: Version from tag
+        id: ver
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          IFS=. read -r X Y Z <<< "$v"
+          echo "name=$v" >> "$GITHUB_OUTPUT"
+          echo "code=$((X*10000 + Y*100 + Z))" >> "$GITHUB_OUTPUT"
+      - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.CODEROAM_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "CODEROAM_KEYSTORE_BASE64 is not set"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+      - name: Test and build signed release
+        env:
+          CODEROAM_KEYSTORE: ${{ runner.temp }}/release.jks
+          CODEROAM_KEYSTORE_PASSWORD: ${{ secrets.CODEROAM_KEYSTORE_PASSWORD }}
+          CODEROAM_KEY_ALIAS: ${{ secrets.CODEROAM_KEY_ALIAS }}
+          CODEROAM_KEY_PASSWORD: ${{ secrets.CODEROAM_KEY_PASSWORD }}
+          CODEROAM_VERSION_NAME: ${{ steps.ver.outputs.name }}
+          CODEROAM_VERSION_CODE: ${{ steps.ver.outputs.code }}
+        run: ./gradlew test :app:assembleRelease --console=plain
+      - name: Rename APK
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "code-roam-${{ steps.ver.outputs.name }}.apk"
+          sha256sum "code-roam-${{ steps.ver.outputs.name }}.apk" > "code-roam-${{ steps.ver.outputs.name }}.apk.sha256"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "code-roam-${{ steps.ver.outputs.name }}.apk" "code-roam-${{ steps.ver.outputs.name }}.apk.sha256" \
+            --title "Code Roam ${{ steps.ver.outputs.name }}" --generate-notes
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"

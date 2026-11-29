@@ -99,7 +99,7 @@ fun CloneScreen(c: AppContainer, repo: ProjectRepository, connected: Boolean, on
         OutlinedTextField(dest, { dest = it; destEdited = true }, label = { Text(stringResource(R.string.clone_dest)) }, singleLine = true, keyboardOptions = AsciiKeyboard, modifier = Modifier.fillMaxWidth(), enabled = running == null)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = ::start, enabled = connected && running == null && url.isNotBlank() && dest.isNotBlank()) { Text(stringResource(R.string.clone_start)) }
-            if (running != null) OutlinedButton(onClick = { val r = running; running = null; r?.close() }) { Text(stringResource(R.string.clone_cancel)) }
+            if (running != null) OutlinedButton(onClick = { val r = running; running = null; scope.launch(Dispatchers.IO) { r?.close() } }) { Text(stringResource(R.string.clone_cancel)) }
             partial?.let { d ->
                 OutlinedButton(onClick = {
                     scope.launch {

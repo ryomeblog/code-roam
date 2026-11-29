@@ -12,13 +12,28 @@ android {
         applicationId = "io.github.ryomeblog.coderoam"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        // リリース時は release.yml がタグから渡す（vX.Y.Z → X*10000+Y*100+Z）
+        versionCode = System.getenv("CODEROAM_VERSION_CODE")?.toIntOrNull() ?: 1
+        versionName = System.getenv("CODEROAM_VERSION_NAME") ?: "0.1.0-dev"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // 署名鍵は CI の環境変数からのみ受け取る（リポジトリに鍵・パスワードを置かない）
+    val ks = System.getenv("CODEROAM_KEYSTORE")
+    signingConfigs {
+        if (ks != null) {
+            create("release") {
+                storeFile = file(ks)
+                storePassword = System.getenv("CODEROAM_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("CODEROAM_KEY_ALIAS")
+                keyPassword = System.getenv("CODEROAM_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
+            if (ks != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

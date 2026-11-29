@@ -60,6 +60,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import android.net.Uri
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 object Routes {
@@ -102,14 +105,14 @@ fun AppRoot(c: AppContainer) {
     }
 }
 
-private data class Tab(val route: String, val label: Int, val needsProject: Boolean)
+private data class Tab(val route: String, val label: Int, val icon: Int, val needsProject: Boolean)
 
 private val tabs = listOf(
-    Tab(Routes.PROJECTS, R.string.nav_project, false),
-    Tab(Routes.FILES, R.string.nav_files, true),
-    Tab(Routes.TERMINAL, R.string.nav_terminal, true),
-    Tab(Routes.GIT, R.string.nav_git, true),
-    Tab(Routes.PREVIEW, R.string.nav_preview, true),
+    Tab(Routes.PROJECTS, R.string.nav_project, R.drawable.ic_nav_project, false),
+    Tab(Routes.FILES, R.string.nav_files, R.drawable.ic_nav_files, true),
+    Tab(Routes.TERMINAL, R.string.nav_terminal, R.drawable.ic_nav_terminal, true),
+    Tab(Routes.GIT, R.string.nav_git, R.drawable.ic_nav_git, true),
+    Tab(Routes.PREVIEW, R.string.nav_preview, R.drawable.ic_nav_preview, true),
 )
 
 @Composable
@@ -159,8 +162,8 @@ private fun MainScaffold(c: AppContainer, conn: ConnState) {
                                     restoreState = true
                                 }
                             },
-                            icon = {},
-                            label = { Text(stringResource(t.label), color = if (enabled) MaterialTheme.colorScheme.onSurface else CrColors.muted) },
+                            icon = { Icon(painterResource(t.icon), contentDescription = stringResource(t.label)) },
+                            label = { Text(stringResource(t.label), fontSize = 11.sp) },
                         )
                     }
                 }
